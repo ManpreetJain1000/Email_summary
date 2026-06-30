@@ -1,0 +1,33 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Environment / secrets
+.env
+env/
+.env.local
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Testing / coverage
+.pytest_cache/
+coverage/
+htmlcov/
+
+# SQLite / local DB
+*.db
+*.sqlite3
+
+# Docker
+docker-compose.override.yml
+
