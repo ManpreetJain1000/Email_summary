@@ -44,9 +44,9 @@ class CacheService:
         """
         value = self._fallback_cache.get(key)
         if value is None:
-            logger.debug("Fallback cache miss for %s", key)
+            logger.debug("Fallback cache miss for {}", key)
             return None
-        logger.debug("Fallback cache hit for %s", key)
+        logger.debug("Fallback cache hit for {}", key)
         return value
 
     async def get(self, key: str):
@@ -64,12 +64,12 @@ class CacheService:
         try:
             v = await self._redis.get(key)
             if v is None:
-                logger.debug("Redis miss for %s", key)
+                logger.debug("Redis miss for {}", key)
                 return None
-            logger.debug("Redis hit for %s", key)
+            logger.debug("Redis hit for {}", key)
             return json.loads(v)
         except Exception as e:
-            logger.warning("Redis unavailable, falling back to in-memory cache: %s", e)
+            logger.warning("Redis unavailable, falling back to in-memory cache: {}", e)
             self._redis_available = False
             return await self._fallback_get(key)
 
@@ -88,7 +88,7 @@ class CacheService:
         try:
             await self._redis.set(key, json.dumps(value), ex=ttl)
         except Exception as e:
-            logger.warning("Redis set failed, switching to in-memory fallback: %s", e)
+            logger.warning("Redis set failed, switching to in-memory fallback: {}", e)
             self._redis_available = False
             self._fallback_cache[key] = value
 

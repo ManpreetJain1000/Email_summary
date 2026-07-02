@@ -95,12 +95,12 @@ class SummaryService:
                 logger.error("No emails found for client %s", client_id)
                 raise ValueError("Empty email thread")
 
-            logger.debug("Building prompt for client %s with %d emails", client_id, len(emails))
+            logger.debug("Building prompt for client {} with {} emails", client_id, len(emails))
             prompt = self._build_prompt(emails)
             
-            logger.debug("Calling gemini_service for client %s", client_id)
+            logger.debug("Calling gemini_service for client {}", client_id)
             resp = await gemini_service.call_gemini(prompt)
-            logger.debug("Gemini response received for client %s: %s", client_id, list(resp.keys()))
+            logger.debug("Gemini response received for client {}: {}", client_id, list(resp.keys()))
 
             # Validate
             if not all(
@@ -115,12 +115,12 @@ class SummaryService:
                 "open_action_items": resp["open_action_items"],
             }
 
-            logger.debug("Payload constructed for client %s: actors=%s", client_id, payload["actors"])
+            logger.debug("Payload constructed for client {}: actors={}", client_id, payload["actors"])
 
             # Encrypt and store
             plaintext = json.dumps(payload).encode()
             encrypted = encryption_service.encrypt(plaintext)
-            logger.debug("Payload encrypted for client %s", client_id)
+            logger.debug("Payload encrypted for client {}", client_id)
 
             # Upsert EmailSummary
             q = select(EmailSummary).where(EmailSummary.client_id == client_id)
@@ -129,13 +129,13 @@ class SummaryService:
             email_count = len(emails)
             
             if existing:
-                logger.debug("Updating existing summary for client %s", client_id)
+                logger.debug("Updating existing summary for client {}", client_id)
                 existing.encrypted_summary = encrypted
                 existing.email_count = email_count
                 await self.db.flush()
                 summary_obj = existing
             else:
-                logger.debug("Creating new summary for client %s", client_id)
+                logger.debug("Creating new summary for client {}", client_id)
                 summary_obj = EmailSummary(
                     client_id=client_id,
                     encrypted_summary=encrypted,
@@ -144,22 +144,22 @@ class SummaryService:
                 self.db.add(summary_obj)
                 await self.db.flush()
 
-            logger.debug("Flushed database for client %s", client_id)
+            logger.debug("Flushed database for client {}", client_id)
 
             # Update cache with plaintext JSON
             cache_key = f"summary:{client_id}"
             await cache_service.set(cache_key, payload, ttl=CACHE_TTL)
-            logger.debug("Cache updated for client %s", client_id)
+            logger.debug("Cache updated for client {}", client_id)
 
             await self.db.commit()
-            logger.debug("Database committed for client %s", client_id)
+            logger.debug("Database committed for client {}", client_id)
             
             return payload
         except GeminiError as e:
-            logger.exception("GeminiError while generating summary for client %s", client_id)
+            logger.exception("GeminiError while generating summary for client {}", client_id)
             raise
         except Exception as e:
-            logger.exception("Unexpected error generating summary for client %s: %s", client_id, type(e).__name__)
+            logger.exception("Unexpected error generating summary for client {}: {}", client_id, type(e).__name__)
             raise
 
     def _is_placeholder_summary(self, payload: dict) -> bool:
@@ -185,46 +185,46 @@ class SummaryService:
             Exception: If decryption or retrieval fails.
         """
         try:
-            logger.debug("Getting summary for client %s", client_id)
+            logger.debug("Getting summary for client {}", client_id)
             
             cache_key = f"summary:{client_id}"
             cached = await cache_service.get(cache_key)
             if cached:
-                logger.debug("Summary cache hit for client %s", client_id)
+                logger.debug("Summary cache hit for client {}", client_id)
                 return cached
 
-            logger.debug("Summary cache miss for client %s, checking database", client_id)
+            logger.debug("Summary cache miss for client {}, checking database", client_id)
 
             # Load from DB
             q = select(EmailSummary).where(EmailSummary.client_id == client_id)
             r = await self.db.execute(q)
             summary = r.scalars().first()
             if not summary:
-                logger.debug("No summary in database for client %s, generating new", client_id)
+                logger.debug("No summary in database for client {}, generating new", client_id)
                 return await self.generate_summary(client_id)
 
-            logger.debug("Summary found in database for client %s, decrypting", client_id)
+            logger.debug("Summary found in database for client {}, decrypting", client_id)
             
             # decrypt
             try:
                 plaintext = encryption_service.decrypt(summary.encrypted_summary).decode()
             except Exception as e:
-                logger.exception("Decryption failed for client %s: %s", client_id, type(e).__name__)
+                logger.exception("Decryption failed for client {}: {}", client_id, type(e).__name__)
                 # Try to regenerate if decryption fails
-                logger.info("Regenerating summary after decryption failure for client %s", client_id)
+                logger.info("Regenerating summary after decryption failure for client {}", client_id)
                 return await self.generate_summary(client_id)
 
             payload = json.loads(plaintext)
             if self._is_placeholder_summary(payload):
-                logger.debug("Placeholder summary detected; regenerating for client %s", client_id)
+                logger.debug("Placeholder summary detected; regenerating for client {}", client_id)
                 return await self.generate_summary(client_id)
 
-            logger.debug("Valid summary found for client %s, populating cache", client_id)
+            logger.debug("Valid summary found for client {}, populating cache", client_id)
             # populate cache
             await cache_service.set(cache_key, payload, ttl=CACHE_TTL)
             return payload
         except Exception as e:
-            logger.exception("Unexpected error in get_summary for client %s: %s", client_id, type(e).__name__)
+            logger.exception("Unexpected error in get_summary for client {}: {}", client_id, type(e).__name__)
             raise
 
 

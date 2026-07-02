@@ -61,27 +61,27 @@ async def get_summary(
     Raises:
         HTTPException: 404 if client not found; 403 if unauthorized; 502 if generation fails.
     """
-    logger.debug("get_summary called for client %s by %s", client_id, current.email)
+    logger.debug("get_summary called for client {} by {}", client_id, current.email)
     
     q = select(Client).where(Client.id == client_id)
     r = await db.execute(q)
     client = r.scalars().first()
     if not client:
-        logger.warning("Client %s not found", client_id)
+        logger.warning("Client {} not found", client_id)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
         )
     if current.role != RoleEnum.SUPERUSER and client.firm_id != current.firm_id:
-        logger.warning("Unauthorized access to client %s by %s", client_id, current.email)
+        logger.warning("Unauthorized access to client {} by {}", client_id, current.email)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     svc = SummaryService(db)
     try:
-        logger.debug("Calling get_summary service for client %s", client_id)
+        logger.debug("Calling get_summary service for client {}", client_id)
         summary = await svc.get_summary(client_id)
-        logger.debug("Summary service returned for client %s: actors=%s", client_id, summary.get("actors"))
+        logger.debug("Summary service returned for client {}: actors={}", client_id, summary.get("actors"))
     except Exception as exc:
-        logger.exception("Failed to get summary for client %s: %s", client_id, type(exc).__name__)
+        logger.exception("Failed to get summary for client {}: {}", client_id, type(exc).__name__)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY, 
             detail=f"Failed to generate summary: {type(exc).__name__}"
@@ -95,7 +95,7 @@ async def get_summary(
         select(EmailSummary.last_refreshed).where(EmailSummary.client_id == client_id)
     )
 
-    logger.info("Summary returned for client %s with %d emails", client_id, email_count)
+    logger.info("Summary returned for client {} with {} emails", client_id, email_count)
     return {
         "client_id": client_id,
         "email_count": email_count or 0,

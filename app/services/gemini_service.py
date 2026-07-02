@@ -137,7 +137,7 @@ class GeminiService:
 
         except Exception as e:
             # Any error while calling Gemini -> log and return deterministic mock
-            logger.warning("Gemini request failed; using mock response instead: %s", e)
+            logger.warning("Gemini request failed; using mock response instead: {}", e)
             return await self._mock_response(prompt)
 
 
